@@ -60,6 +60,7 @@ html, body { margin: 0; background: var(--color-bg); }
 .wp .pill { display: inline-block; min-width: 1.4rem; text-align: center; border-radius: var(--cds-radius); padding: 0 var(--cds-pad-xs); }
 .wp .angle { font-size: var(--cds-font-size-body); line-height: 1.8; margin: 0 0 var(--cds-gap-md); }
 .wp .chip { background: var(--color-bg); }
+.wp .chip.on { border-color: #2f6fdb; box-shadow: inset 0 0 0 1px #2f6fdb; font-weight: 600; }
 @media (max-width: 40rem) { .wp .hide-n { display: none; } }
 .wp .th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--cds-gap-sm); }
 .wp .th-card { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-lg); background: var(--color-bg); display: flex; flex-direction: column; gap: 2px; }
@@ -97,12 +98,20 @@ html, body { margin: 0; background: var(--color-bg); }
   </header>
 
   <div class="bar" id="filters">
+    <input class="lx-q lx-q-top" type="search" placeholder="جستجوی محصول یا تولیدکننده (مثلاً کولتیواتور)…" aria-label="جستجوی محصول" style="flex:1 1 280px;min-width:220px">
     <select data-draw="sel-province" data-source="totals" aria-label="استان"></select>
     <select data-draw="sel-model" data-source="totals" aria-label="مدل پیشنهادی"></select>
     <button class="lx-reset" type="button">پاک کردن فیلترها</button>
     <button class="lx-clear-theme chip" type="button" hidden>موضوع: <span data-draw="theme-name" data-source="themes">—</span> ×</button>
     <button class="lx-clear-sub chip" type="button" hidden>دسته: <span data-draw="sub-name" data-source="subs" data-field="sub">—</span> ×</button>
   </div>
+
+  <section class="card lx-search" id="search" hidden>
+    <h2>نتیجه‌ی جستجوی «<span class="sr-q">—</span>»</h2>
+    <p class="note sr-line" data-draw="sr-sum" data-source="units_b2b">در حال جستجو…</p>
+    <div class="bar sr-chips"></div>
+    <p class="note">روی هر استان بزنید تا فقط تولیدکننده‌های همان استان بیاید. لیست کامل با شماره‌ها پایین صفحه، بخش «تأمین‌کننده‌ها» است. املای نزدیک هم پیدا می‌شود (مثلاً «کولتیواتور» و «کلتیواتور»).</p>
+  </section>
 
   <section class="card" id="themes">
     <h2>موضوع‌ها</h2>
@@ -295,6 +304,7 @@ dash.onData(() => {
   document.querySelectorAll('.lx-st').forEach((e) => { e.value = dash.params().st || ''; });
   const pv = P() !== ALLP;
   document.querySelectorAll('.lx-prov').forEach((e) => { e.hidden = !pv; });
+  document.querySelectorAll('.lx-search').forEach((e) => { e.hidden = !(dash.params().q || '').trim(); });
   document.querySelectorAll('#by-province, #themes').forEach((e) => { e.hidden = pv; });
   document.querySelectorAll('.pv-name').forEach((e) => { e.textContent = P(); });
 });
@@ -305,6 +315,32 @@ document.querySelectorAll('.lx-clear-sub').forEach((b) => b.addEventListener('cl
 document.querySelectorAll('.lx-clear-theme').forEach((b) => b.addEventListener('click', () => dash.setParams({ theme: null, sub: null })));
 document.querySelectorAll('.lx-q').forEach((inp) => {
   let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => dash.setParams({ q: inp.value.trim() }), 350); });
+});
+// search: normalised text + loose "skeleton" (without ا و ی) so spelling variants match
+const NORM = (t) => String(t || '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u200c\s\-_.,،()]+/g, '');
+const SKEL = (t) => NORM(t).replace(/[اویئؤ]/g, '');
+const qMatch = (q) => {
+  if (!q) return () => true;
+  const n = NORM(q), k = SKEL(q), loose = k.length >= 4;
+  return (d) => {
+    if (d._n === undefined) { d._n = NORM(d.name + ' ' + d.products + ' ' + d.park); d._k = SKEL(d.name + ' ' + d.products); }
+    return d._n.includes(n) || (loose && d._k.includes(k));
+  };
+};
+const allUnits = () => { const a = rows('units_b2b'), b = rows('units_d2c'); return a && b ? a.concat(b) : null; };
+dash.draw('sr-sum', (el) => {
+  const q = (dash.params().q || '').trim(); const box = document.querySelector('.sr-chips');
+  box.replaceChildren(); document.querySelectorAll('.sr-q').forEach((e) => { e.textContent = q; });
+  const u = allUnits(); if (!u || !q) return;
+  const ok = qMatch(q), hit = u.filter(ok);
+  const byP = d3.rollups(hit, (v) => [v.length, v.filter((d) => d.mobile).length], (d) => d.province).sort((a, b) => b[1][0] - a[1][0]);
+  el.textContent = hit.length ? fmt(hit.length) + ' تولیدکننده با شماره تماس در ' + byP.length + ' استان (' + fmt(d3.sum(byP, (x) => x[1][1])) + ' با موبایل).' : 'چیزی پیدا نشد. املای دیگری را امتحان کنید یا کلمه را کوتاه‌تر بنویسید.';
+  const cur = P();
+  [[ALLP, [hit.length]], ...byP].forEach(([pv, [n]]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (cur === pv ? ' on' : '');
+    b.textContent = pv + ' (' + fmt(n) + ')'; b.addEventListener('click', () => dash.setParams({ province: pv }));
+    box.appendChild(b);
+  });
 });
 // province: parks table
 const provUnits = () => { const a = rows('units_b2b'), b = rows('units_d2c'); if (!a || !b) return null; const p = P(); return a.concat(b).filter((d) => d.province === p); };
@@ -531,7 +567,7 @@ const unitBody = (tb, id) => {
   const f = wantFiles(); if (!f.length) return;
   const parts = f.map((k) => rows('units_' + k)); if (parts.some((x) => !x)) return;
   const r = parts.length > 1 ? parts[0].concat(parts[1]) : parts[0];
-  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '';
+  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '', qok = qMatch(q);
   const th = TH(), ts = themeSubs() || new Set(), td = themeData(), hids = td ? td.health_ids : null;
   const out = [];
   for (const d of r) {
@@ -539,9 +575,9 @@ const unitBody = (tb, id) => {
     if (p !== ALLP && d.province !== p) continue;
     if (!s && mm !== ALLM && d.model !== mm) continue;
     if (!s && th && !(ts.has(d.sub) || (th === HEALTH && hids && hids[d.id]))) continue;
-    if (q && !(d.name + ' ' + d.products + ' ' + d.park).includes(q)) continue;
+    if (q && !qok(d)) continue;
     if (st === 'mob' ? !d.mobile : (st && !ST_OK[st](d.status))) continue;
-    out.push(d); if (p === ALLP && out.length >= 300) break;
+    out.push(d); if (p === ALLP && !q && out.length >= 300) break;
   }
   out.forEach((d) => {
     const tr = document.createElement('tr'); tr.dataset.key = String(d.id);
