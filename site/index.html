@@ -28,6 +28,8 @@ html, body { margin: 0; background: var(--color-bg); }
 <body>
 <div id="dash-root">
 <style>
+.wp .st-tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 0 6px; font-size: .78em; color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 14%, transparent); }
+.wp .st-tag.st-new { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, transparent); }
 .wp { direction: rtl; font-family: var(--font-anthropic-sans), Tahoma, sans-serif; color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
 .wp h1 { font-family: var(--font-anthropic-serif), Tahoma, serif; font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
 .wp h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
@@ -230,9 +232,16 @@ html, body { margin: 0; background: var(--color-bg); }
 
   <section class="card" id="suppliers">
     <h2>تأمین‌کننده‌ها</h2>
-    <p class="note">فقط واحدهایی که شماره تماس دارند. حداکثر ۳۰۰ ردیف نشان داده می‌شود؛ برای محدود کردن، دسته، استان یا جستجو را تغییر دهید. داده مال حدود ۴ سال پیش است.</p>
+    <p class="note">فقط واحدهایی که شماره تماس دارند. حداکثر ۳۰۰ ردیف نشان داده می‌شود؛ برای محدود کردن، دسته، استان، جستجو یا وضعیت را تغییر دهید. منبع: فهرست رسمی سازمان شهرک‌های صنعتی (خرداد ۱۴۰۴). «جدید» یعنی واحدی که در فهرست قبلی پنل نبود و «شماره جدید» یعنی شماره‌اش نسبت به قبل عوض شده.</p>
     <div class="bar" style="margin-bottom:var(--cds-gap-sm)">
       <input class="lx-q" type="search" placeholder="جستجو در نام، محصول یا شهرک…" aria-label="جستجو">
+      <select class="lx-st" aria-label="وضعیت واحد">
+        <option value="">همه‌ی واحدها</option>
+        <option value="new">فقط واحدهای جدید</option>
+        <option value="upd">فقط شماره‌ی جدید</option>
+        <option value="any">جدید یا شماره‌ی جدید</option>
+        <option value="mob">فقط دارای موبایل</option>
+      </select>
     </div>
     <p class="note lx-noq">برای دیدن لیست، یک موضوع یا دسته انتخاب کنید یا چیزی جستجو کنید.</p>
     <div class="tbox lx-tb" hidden>
@@ -292,7 +301,7 @@ const themeSubs = () => { const t = TH(), d = themeData(); if (!t || !d) return 
 window.wpThemeSubs = themeSubs;
 const wantFiles = () => {
   const s = dash.params().sub, q = (dash.params().q || '').trim();
-  if (!s && !q && !TH()) return [];
+  if (!s && !q && !TH() && !dash.params().st) return [];
   if (s) { const m = subModel(); if (m === undefined) return []; if (m) return [D2C_MODELS.includes(m) ? 'd2c' : 'b2b']; }
   const mm = M();
   if (mm === ALLM) return ['b2b', 'd2c'];
@@ -314,6 +323,7 @@ dash.onData(() => {
   document.querySelectorAll('.lx-tb').forEach((e) => { e.hidden = !f.includes('b2b'); });
   document.querySelectorAll('.lx-td').forEach((e) => { e.hidden = !f.includes('d2c'); });
   document.querySelectorAll('.lx-q').forEach((e) => { if (e !== document.activeElement) e.value = dash.params().q || ''; });
+  document.querySelectorAll('.lx-st').forEach((e) => { e.value = dash.params().st || ''; });
 });
 
 // controls
@@ -323,6 +333,9 @@ document.querySelectorAll('.lx-clear-theme').forEach((b) => b.addEventListener('
 document.querySelectorAll('.lx-q').forEach((inp) => {
   let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => dash.setParams({ q: inp.value.trim() }), 350); });
 });
+document.querySelectorAll('.lx-st').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ st: sel.value || null })));
+const ST_OK = { new: (x) => x === 'جدید', upd: (x) => x === 'به‌روز', any: (x) => x === 'جدید' || x === 'به‌روز' };
+const ST_TAG = { 'جدید': 'جدید', 'به‌روز': 'شماره جدید' };
 document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
   const k = b.getAttribute('data-sort');
   window.wpSort = { key: k, dir: window.wpSort.key === k ? -window.wpSort.dir : (k === 'sub' || k === 'model' ? 1 : -1) };
@@ -508,7 +521,7 @@ dash.draw('cl-body', (tb) => {
 const unitBody = (tb, id) => {
   tb.replaceChildren();
   const r = rows(id); if (!r) return;
-  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M();
+  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '';
   const th = TH(), ts = themeSubs() || new Set(), td = themeData(), hids = td ? td.health_ids : null;
   const out = [];
   for (const d of r) {
@@ -517,12 +530,15 @@ const unitBody = (tb, id) => {
     if (!s && mm !== ALLM && d.model !== mm) continue;
     if (!s && th && !(ts.has(d.sub) || (th === HEALTH && hids && hids[d.id]))) continue;
     if (q && !(d.name + ' ' + d.products + ' ' + d.park).includes(q)) continue;
+    if (st === 'mob' ? !d.mobile : (st && !ST_OK[st](d.status))) continue;
     out.push(d); if (out.length >= 300) break;
   }
   out.forEach((d) => {
     const tr = document.createElement('tr'); tr.dataset.key = String(d.id);
     [[d.name], [d.products], [d.mobile], [d.landline], [d.park, 'hide-n'], [d.province, 'hide-n'], [d.sub, 'hide-n'], [d.year && d.year !== '0' ? d.year : '', 'num hide-n']]
       .forEach(([v, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.appendChild(td); });
+    const tag = ST_TAG[d.status];
+    if (tag) { const b = document.createElement('span'); b.className = 'st-tag' + (d.status === 'جدید' ? ' st-new' : ''); b.textContent = tag; tr.firstChild.append(' ', b); }
     tb.appendChild(tr);
   });
 };

@@ -5,7 +5,7 @@
     units_b2b: 'data/units_b2b.json', units_d2c: 'data/units_d2c.json',
     themes: 'themes.json',
   };
-  const DEFAULTS = { province: 'همه استان‌ها', model: 'همه مدل‌ها', sub: null, q: '', theme: null };
+  const DEFAULTS = { province: 'همه استان‌ها', model: 'همه مدل‌ها', sub: null, q: '', theme: null, st: null };
   const store = {};
   const draws = new Map();
   const onDataFns = [];
