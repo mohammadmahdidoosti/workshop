@@ -88,6 +88,7 @@ html, body { margin: 0; background: var(--color-bg); }
 <div class="wp" lang="fa">
   <nav class="tabs" aria-label="بخش‌ها" style="display:flex;border-bottom:1px solid var(--color-border-line)">
     <a href="index.html" style="padding:8px 14px;border-bottom:2px solid #2f6fdb;font-weight:600;color:var(--color-fg);text-decoration:none">داشبورد کارگاه‌ها</a>
+    <a href="ideas.html" style="padding:8px 14px;color:var(--color-fg-muted);text-decoration:none">بازار و ایده‌ها</a>
     <a href="gaps.html" style="padding:8px 14px;color:var(--color-fg-muted);text-decoration:none">شکاف کاتالوگ کاروان صنعت</a>
   </nav>
   <header id="top">
@@ -143,50 +144,16 @@ html, body { margin: 0; background: var(--color-bg); }
     </div>
   </section>
 
-  <section class="card" id="market">
-    <h2>فرصت بازار (باسلام)</h2>
-    <p class="note">شاخص فرصت ۰ تا ۱۰۰ از داده‌ی واقعی بازار: <b>تقاضا</b> (فروش هفتگی محصولات اول جستجو در باسلام)، <b>رقابت کم</b> (تعداد محصولات و فروشنده‌ها، معکوس) و <b>تأمین‌کننده</b> (تعداد واحدهای قابل تماس در لیست). اجزا بین دسته‌ها مقایسه‌ای‌اند، نه مطلق. روی ردیف بزنید تا جزئیات و تأمین‌کننده‌های آن دسته باز شود؛ نشانگر را روی ردیف نگه دارید تا کلیدواژه‌ها را ببینید.</p>
-    <p class="note mk-meta"></p>
-    <p class="note mk-status">در حال بارگذاری…</p>
-    <div class="tbox mk-table" hidden>
+  <section class="card lx-prov" id="province" hidden>
+    <h2>شهرک‌های <span class="pv-name">—</span></h2>
+    <p class="note pv-line">—</p>
+    <div class="tbox">
       <table>
-        <thead><tr>
-          <th class="num">#</th>
-          <th><button type="button" data-mk-sort="sub">زیردسته</button></th>
-          <th class="num"><button type="button" data-mk-sort="index">شاخص فرصت</button></th>
-          <th class="num"><button type="button" data-mk-sort="demand">تقاضا</button></th>
-          <th class="num"><button type="button" data-mk-sort="bs_sales_week_top">فروش هفتگی</button></th>
-          <th class="num hide-n"><button type="button" data-mk-sort="bs_total">محصولات باسلام</button></th>
-          <th class="num hide-n"><button type="button" data-mk-sort="bs_vendors_top">فروشنده در نتایج اول</button></th>
-          <th class="num hide-n"><button type="button" data-mk-sort="bs_median_price">قیمت میانه (تومان)</button></th>
-          <th class="num"><button type="button" data-mk-sort="reach">تأمین‌کننده با تماس</button></th>
-        </tr></thead>
-        <tbody class="mk-body"></tbody>
+        <thead><tr><th>شهرک / ناحیه</th><th class="num">واحد با تماس</th><th class="num">موبایل</th><th class="num">جدید</th><th class="num">شماره جدید</th><th class="hide-n">زیردسته‌های اصلی</th></tr></thead>
+        <tbody data-draw="pv-parks" data-source="units_b2b"></tbody>
       </table>
     </div>
-  </section>
-
-  <section class="card" id="fjlabs">
-    <h2>مارکت‌پلیس‌های جهانی (پورتفوی FJ Labs) و فرصت در ایران</h2>
-    <p class="note">۴۸۰ مارکت‌پلیسی که FJ Labs در آن‌ها سرمایه‌گذاری کرده، به تفکیک مدل کسب‌وکار. «تعداد» یعنی FJ Labs چند بار روی همین مدل شرط بسته؛ هرچه بیشتر، مدل آزموده‌تر. روی هر ردیف بزنید تا همه‌ی شرکت‌های آن مدل را ببینید. مدل کسب‌وکار از نام و صنعت شرکت برداشت شده و بازیگران ایرانی از دانسته‌های عمومی است و ممکن است به‌روز نباشد. <a href="fjlabs-marketplaces-iran.xlsx" download>دانلود فایل اکسل</a></p>
-    <p class="note fj-meta"></p>
-    <div class="bar" style="margin-bottom:var(--cds-gap-sm)">
-      <div class="fj-chips bar"></div>
-      <input class="fj-q" type="search" placeholder="جستجو در مدل، شرکت یا صنعت…" aria-label="جستجو در مارکت‌پلیس‌ها">
-    </div>
-    <p class="note fj-status">در حال بارگذاری…</p>
-    <div class="tbox fj-table" hidden>
-      <table>
-        <thead><tr><th>مدل کسب‌وکار</th><th>وضعیت در ایران</th><th class="num">تعداد</th><th class="hide-n">نمونه‌ها</th><th>بازیگران ایرانی</th><th class="hide-n">نکته / ارتباط با کار شما</th></tr></thead>
-        <tbody class="fj-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card" id="map">
-    <h2>نقشه فرصت دسته‌ها</h2>
-    <p class="note">محور افقی: امتیاز فروش مستقیم به مشتری (D2C). محور عمودی: امتیاز پلتفرم B2B/سرنخ. اندازه دایره: تعداد واحد. هرچه بالاتر، فرصت پلتفرم B2B بیشتر؛ هرچه چپ‌تر، فرصت فروش مستقیم با برند بیشتر. روی دایره بزنید تا آن دسته باز شود. امتیازها نظر کارشناسی‌اند، نه داده بازار.</p>
-    <div class="chart" data-draw="ch-map" data-source="subs" style="min-height:360px"></div>
+    <p class="note">روی هر شهرک بزنید تا لیست تأمین‌کننده‌های پایین صفحه فقط همان شهرک را نشان دهد.</p>
   </section>
 
   <section class="card" id="cats">
@@ -232,9 +199,10 @@ html, body { margin: 0; background: var(--color-bg); }
 
   <section class="card" id="suppliers">
     <h2>تأمین‌کننده‌ها</h2>
-    <p class="note">فقط واحدهایی که شماره تماس دارند. حداکثر ۳۰۰ ردیف نشان داده می‌شود؛ برای محدود کردن، دسته، استان، جستجو یا وضعیت را تغییر دهید. منبع: فهرست رسمی سازمان شهرک‌های صنعتی (خرداد ۱۴۰۴). «جدید» یعنی واحدی که در فهرست قبلی پنل نبود و «شماره جدید» یعنی شماره‌اش نسبت به قبل عوض شده.</p>
+    <p class="note">فقط واحدهایی که شماره تماس دارند. با انتخاب استان همه‌ی واحدهای آن استان نشان داده می‌شود (بدون استان، حداکثر ۳۰۰ ردیف). منبع: فهرست رسمی سازمان شهرک‌های صنعتی (خرداد ۱۴۰۴). «جدید» یعنی واحدی که در فهرست قبلی پنل نبود و «شماره جدید» یعنی شماره‌اش نسبت به قبل عوض شده.</p>
     <div class="bar" style="margin-bottom:var(--cds-gap-sm)">
       <input class="lx-q" type="search" placeholder="جستجو در نام، محصول یا شهرک…" aria-label="جستجو">
+      <button class="lx-csv" type="button">دانلود همین لیست (CSV)</button>
       <select class="lx-st" aria-label="وضعیت واحد">
         <option value="">همه‌ی واحدها</option>
         <option value="new">فقط واحدهای جدید</option>
@@ -301,7 +269,7 @@ const themeSubs = () => { const t = TH(), d = themeData(); if (!t || !d) return 
 window.wpThemeSubs = themeSubs;
 const wantFiles = () => {
   const s = dash.params().sub, q = (dash.params().q || '').trim();
-  if (!s && !q && !TH() && !dash.params().st) return [];
+  if (!s && !q && !TH() && !dash.params().st && P() === ALLP) return [];
   if (s) { const m = subModel(); if (m === undefined) return []; if (m) return [D2C_MODELS.includes(m) ? 'd2c' : 'b2b']; }
   const mm = M();
   if (mm === ALLM) return ['b2b', 'd2c'];
@@ -324,6 +292,10 @@ dash.onData(() => {
   document.querySelectorAll('.lx-td').forEach((e) => { e.hidden = !f.includes('d2c'); });
   document.querySelectorAll('.lx-q').forEach((e) => { if (e !== document.activeElement) e.value = dash.params().q || ''; });
   document.querySelectorAll('.lx-st').forEach((e) => { e.value = dash.params().st || ''; });
+  const pv = P() !== ALLP;
+  document.querySelectorAll('.lx-prov').forEach((e) => { e.hidden = !pv; });
+  document.querySelectorAll('#by-province, #themes').forEach((e) => { e.hidden = pv; });
+  document.querySelectorAll('.pv-name').forEach((e) => { e.textContent = P(); });
 });
 
 // controls
@@ -333,6 +305,40 @@ document.querySelectorAll('.lx-clear-theme').forEach((b) => b.addEventListener('
 document.querySelectorAll('.lx-q').forEach((inp) => {
   let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => dash.setParams({ q: inp.value.trim() }), 350); });
 });
+// province: parks table
+const provUnits = () => { const a = rows('units_b2b'), b = rows('units_d2c'); if (!a || !b) return null; const p = P(); return a.concat(b).filter((d) => d.province === p); };
+dash.draw('pv-parks', (tb) => {
+  tb.replaceChildren();
+  const u = provUnits(); if (!u) return;
+  const g = d3.groups(u, (d) => d.park).map(([park, arr]) => {
+    const subs = d3.rollups(arr, (v) => v.length, (d) => d.sub).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0] + ' (' + x[1] + ')').join('، ');
+    return { park, n: arr.length, mob: arr.filter((d) => d.mobile).length, nw: arr.filter((d) => d.status === 'جدید').length, up: arr.filter((d) => d.status === 'به‌روز').length, subs };
+  }).sort((a, b) => b.n - a.n);
+  const tot = (k) => fmt(d3.sum(g, (x) => x[k]));
+  document.querySelectorAll('.pv-line').forEach((e) => { e.textContent = g.length + ' شهرک و ناحیه، ' + tot('n') + ' واحد با شماره تماس (' + tot('mob') + ' با موبایل). ' + tot('nw') + ' واحد جدید نسبت به فهرست قبلی و ' + tot('up') + ' واحد با شماره‌ی عوض‌شده.'; });
+  const q = dash.params().q || '';
+  g.forEach((x) => {
+    const tr = document.createElement('tr'); tr.style.cursor = 'pointer'; if (q === x.park) tr.className = 'on';
+    [[x.park], [fmt(x.n), 'num'], [fmt(x.mob), 'num'], [fmt(x.nw), 'num'], [fmt(x.up), 'num'], [x.subs, 'hide-n']]
+      .forEach(([v, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.appendChild(td); });
+    tr.addEventListener('click', () => { dash.setParams({ q: q === x.park ? '' : x.park }); document.getElementById('suppliers').scrollIntoView({ behavior: 'smooth' }); });
+    tb.appendChild(tr);
+  });
+});
+// CSV of the visible supplier list
+document.querySelectorAll('.lx-csv').forEach((b) => b.addEventListener('click', () => {
+  const head = ['نام واحد', 'محصولات', 'موبایل', 'تلفن ثابت', 'شهرک', 'استان', 'زیردسته', 'سال شروع', 'وضعیت'];
+  const lines = [head];
+  document.querySelectorAll('#suppliers tbody tr').forEach((tr) => {
+    if (tr.closest('[hidden]')) return;
+    const c = [...tr.children].map((td) => td.firstChild ? td.firstChild.textContent : td.textContent);
+    const tag = tr.querySelector('.st-tag'); c.push(tag ? tag.textContent : '');
+    lines.push(c);
+  });
+  const csv = '\ufeff' + lines.map((r) => r.map((v) => '"' + String(v || '').trim().replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'suppliers-' + (P() === ALLP ? 'all' : P()) + '.csv'; a.click();
+}));
 document.querySelectorAll('.lx-st').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ st: sel.value || null })));
 const ST_OK = { new: (x) => x === 'جدید', upd: (x) => x === 'به‌روز', any: (x) => x === 'جدید' || x === 'به‌روز' };
 const ST_TAG = { 'جدید': 'جدید', 'به‌روز': 'شماره جدید' };
@@ -531,7 +537,7 @@ const unitBody = (tb, id) => {
     if (!s && th && !(ts.has(d.sub) || (th === HEALTH && hids && hids[d.id]))) continue;
     if (q && !(d.name + ' ' + d.products + ' ' + d.park).includes(q)) continue;
     if (st === 'mob' ? !d.mobile : (st && !ST_OK[st](d.status))) continue;
-    out.push(d); if (out.length >= 300) break;
+    out.push(d); if (p === ALLP && out.length >= 300) break;
   }
   out.forEach((d) => {
     const tr = document.createElement('tr'); tr.dataset.key = String(d.id);
@@ -578,7 +584,5 @@ dash.draw('u-d2c', (tb) => unitBody(tb, 'units_d2c'));
 </script>
 
 </div>
-<script src="market.js"></script>
-<script src="fjlabs.js"></script>
 </body>
 </html>
