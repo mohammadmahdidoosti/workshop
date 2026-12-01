@@ -288,8 +288,9 @@ dash.onData(() => {
   document.querySelectorAll('.lx-nosub').forEach((e) => { e.hidden = !!s; });
   const f = wantFiles();
   document.querySelectorAll('.lx-noq').forEach((e) => { e.hidden = f.length > 0; });
-  document.querySelectorAll('.lx-tb').forEach((e) => { e.hidden = !f.includes('b2b'); });
-  document.querySelectorAll('.lx-td').forEach((e) => { e.hidden = !f.includes('d2c'); });
+  // one table: when both files are wanted, the first table shows them merged
+  document.querySelectorAll('.lx-tb').forEach((e) => { e.hidden = !f.length; });
+  document.querySelectorAll('.lx-td').forEach((e) => { e.hidden = true; });
   document.querySelectorAll('.lx-q').forEach((e) => { if (e !== document.activeElement) e.value = dash.params().q || ''; });
   document.querySelectorAll('.lx-st').forEach((e) => { e.value = dash.params().st || ''; });
   const pv = P() !== ALLP;
@@ -526,7 +527,10 @@ dash.draw('cl-body', (tb) => {
 // suppliers
 const unitBody = (tb, id) => {
   tb.replaceChildren();
-  const r = rows(id); if (!r) return;
+  if (id !== 'units_b2b') return;
+  const f = wantFiles(); if (!f.length) return;
+  const parts = f.map((k) => rows('units_' + k)); if (parts.some((x) => !x)) return;
+  const r = parts.length > 1 ? parts[0].concat(parts[1]) : parts[0];
   const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '';
   const th = TH(), ts = themeSubs() || new Set(), td = themeData(), hids = td ? td.health_ids : null;
   const out = [];
