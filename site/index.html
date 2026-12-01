@@ -29,6 +29,7 @@ html, body { margin: 0; background: var(--color-bg); }
 <div id="dash-root">
 <style>
 .wp .st-tag { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 0 6px; font-size: .78em; color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 14%, transparent); }
+.wp .st-tag.st-rel { color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-fg) 8%, transparent); }
 .wp .st-tag.st-new { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, transparent); }
 .wp { direction: rtl; font-family: var(--font-anthropic-sans), Tahoma, sans-serif; color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
 .wp h1 { font-family: var(--font-anthropic-serif), Tahoma, serif; font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
@@ -110,7 +111,9 @@ html, body { margin: 0; background: var(--color-bg); }
     <h2>نتیجه‌ی جستجوی «<span class="sr-q">—</span>»</h2>
     <p class="note sr-line" data-draw="sr-sum" data-source="units_b2b">در حال جستجو…</p>
     <div class="bar sr-chips"></div>
-    <p class="note">روی هر استان بزنید تا فقط تولیدکننده‌های همان استان بیاید. لیست کامل با شماره‌ها پایین صفحه، بخش «تأمین‌کننده‌ها» است. املای نزدیک هم پیدا می‌شود (مثلاً «کولتیواتور» و «کلتیواتور»).</p>
+    <p><button class="sr-go" type="button">نمایش لیست تولیدکننده‌ها با شماره ↓</button></p>
+    <p class="note sr-co"></p>
+    <p class="note">روی هر استان بزنید تا فقط تولیدکننده‌های همان استان بیاید. لیست کامل با شماره‌ها پایین صفحه، بخش «تأمین‌کننده‌ها» است: اول تطبیق دقیق، بعد «املای نزدیک» (مثل کولتیواتور/کلتیواتور یا CNC/سی‌ان‌سی) و آخر «مرتبط». چند کلمه = واحدهایی که همه‌ی کلمه‌ها را دارند.</p>
   </section>
 
   <section class="card" id="themes">
@@ -317,31 +320,79 @@ document.querySelectorAll('.lx-q').forEach((inp) => {
   let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => dash.setParams({ q: inp.value.trim() }), 350); });
 });
 // search: normalised text + loose "skeleton" (without ا و ی) so spelling variants match
-const NORM = (t) => String(t || '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u200c\s\-_.,،()]+/g, '');
+const NORM = (t) => String(t || '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[‌\s\-_.,،()/]+/g, '');
 const SKEL = (t) => NORM(t).replace(/[اویئؤ]/g, '');
-const qMatch = (q) => {
-  if (!q) return () => true;
-  const n = NORM(q), k = SKEL(q), loose = k.length >= 4;
-  return (d) => {
-    if (d._n === undefined) { d._n = NORM(d.name + ' ' + d.products + ' ' + d.park); d._k = SKEL(d.name + ' ' + d.products); }
-    return d._n.includes(n) || (loose && d._k.includes(k));
-  };
+// synonyms / other spellings: each group is searched as one word
+const SYN = [
+  ['cnc', 'سی ان سی', 'سیانسی'], ['mdf', 'ام دی اف'], ['pvc', 'پی وی سی'], ['upvc', 'یو پی وی سی'], ['led', 'ال ای دی'],
+  ['pe', 'پلی اتیلن'], ['pp', 'پلی پروپیلن'], ['pet', 'پت'], ['abs', 'ای بی اس'],
+  ['گیربکس', 'جعبه دنده'], ['الکتروموتور', 'موتور الکتریکی', 'موتور برق'], ['کمپرسور', 'کمپرسر'], ['ژنراتور', 'موتور برق'],
+  ['کولتیواتور', 'کلتیواتور', 'خاک ورز'], ['تیلر', 'تیلرکشاورزی'], ['سمپاش', 'سم پاش'], ['کودپاش', 'کود پاش'],
+  ['جک', 'جک هیدرولیک'], ['شیرآلات', 'شیر آلات', 'شیر'], ['اتصالات', 'فیتینگ'], ['بلبرینگ', 'رولبرینگ', 'یاتاقان'],
+  ['الکترود', 'سیم جوش'], ['دستگاه جوش', 'ترانس جوش', 'اینورتر جوش'], ['ورق', 'شیت'], ['پروفیل', 'قوطی'],
+  ['تابلو برق', 'تابلوبرق'], ['کابل', 'سیم'], ['لامپ', 'چراغ'], ['پمپ', 'الکتروپمپ'], ['کارتن', 'جعبه مقوایی'],
+  ['گالوانیزه', 'گالوانیزه گرم'], ['مش', 'توری'], ['فنس', 'توری'], ['نبشی', 'ناودانی', 'پروفیل'],
+].map((g) => g.map(NORM));
+const alts = (tok) => { const n = NORM(tok); const g = SYN.find((x) => x.includes(n)); return g ? g : [n]; };
+const unitText = (d) => { if (d._n === undefined) { d._n = NORM(d.name + ' ' + d.products + ' ' + d.park); d._k = SKEL(d.name + ' ' + d.products); } };
+// result kinds: 1 exact, 2 near spelling / synonym, 3 related (makes products usually made alongside)
+const SEARCH = { q: null, map: null, co: [] };
+const searchSet = (q) => {
+  const u = allUnits(); if (!u) return null;
+  if (SEARCH.q === q && SEARCH.map) return SEARCH;
+  const toks = q.split(/\s+/).filter(Boolean);
+  const T = toks.map((t) => ({ exact: NORM(t), alts: alts(t), skel: alts(t).map((a) => a.replace(/[اویئؤ]/g, '')).filter((k) => k.length >= 4) }));
+  const map = new Map();
+  u.forEach((d) => {
+    unitText(d); let kind = 1;
+    for (const t of T) {
+      if (d._n.includes(t.exact)) continue;
+      if (t.alts.some((a) => d._n.includes(a)) || t.skel.some((k) => d._k.includes(k))) { kind = 2; continue; }
+      kind = 0; break;
+    }
+    if (kind) map.set(d.id, kind);
+  });
+  // related: product items listed next to the matching item in hit units
+  const hitItems = new Set(), co = new Map();
+  const items = (d) => d.products.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+  u.forEach((d) => {
+    if (!map.has(d.id)) return;
+    const it = items(d); const hit = it.filter((x) => T.every((t) => { const n = NORM(x); return n.includes(t.exact) || t.alts.some((a) => n.includes(a)) || t.skel.some((k) => SKEL(x).includes(k)); }));
+    if (!hit.length) return;
+    hit.forEach((x) => hitItems.add(NORM(x)));
+    it.forEach((x) => { const n = NORM(x); if (!hit.includes(x) && n.length > 3 && !/^سایر/.test(x)) { const v = co.get(n) || { n: 0, label: x }; v.n++; co.set(n, v); } });
+  });
+  // keep only specific companions: listed with this product often, but not common everywhere (e.g. «تراشکاری»)
+  if (!SEARCH.freq) { SEARCH.freq = new Map(); u.forEach((d) => items(d).forEach((x) => { const n = NORM(x); SEARCH.freq.set(n, (SEARCH.freq.get(n) || 0) + 1); })); }
+  const minN = map.size >= 6 ? 2 : 1, F = SEARCH.freq;
+  const coTop = [...co.entries()].filter(([n, v]) => v.n >= minN && !hitItems.has(n) && (F.get(n) || 0) <= Math.max(40, v.n * 8))
+    .sort((a, b) => b[1].n / Math.sqrt(F.get(b[0]) || 1) - a[1].n / Math.sqrt(F.get(a[0]) || 1)).slice(0, 6);
+  const coSet = new Set(coTop.map(([n]) => n));
+  if (coSet.size) u.forEach((d) => { if (!map.has(d.id) && items(d).some((x) => coSet.has(NORM(x)))) map.set(d.id, 3); });
+  Object.assign(SEARCH, { q, map, co: coTop.map(([, v]) => v.label.replace(/^انواع\s+/, '')) });
+  return SEARCH;
 };
 const allUnits = () => { const a = rows('units_b2b'), b = rows('units_d2c'); return a && b ? a.concat(b) : null; };
+const KIND_TAG = { 2: 'املای نزدیک', 3: 'مرتبط' };
 dash.draw('sr-sum', (el) => {
   const q = (dash.params().q || '').trim(); const box = document.querySelector('.sr-chips');
   box.replaceChildren(); document.querySelectorAll('.sr-q').forEach((e) => { e.textContent = q; });
   const u = allUnits(); if (!u || !q) return;
-  const ok = qMatch(q), hit = u.filter(ok);
-  const byP = d3.rollups(hit, (v) => [v.length, v.filter((d) => d.mobile).length], (d) => d.province).sort((a, b) => b[1][0] - a[1][0]);
-  el.textContent = hit.length ? fmt(hit.length) + ' تولیدکننده با شماره تماس در ' + byP.length + ' استان (' + fmt(d3.sum(byP, (x) => x[1][1])) + ' با موبایل).' : 'چیزی پیدا نشد. املای دیگری را امتحان کنید یا کلمه را کوتاه‌تر بنویسید.';
+  const S = searchSet(q); const hit = u.filter((d) => { const k = S.map.get(d.id); return k && k < 3; });
+  const rel = [...S.map.values()].filter((k) => k === 3).length;
+  const byP = d3.rollups(hit, (v) => v.length, (d) => d.province).sort((a, b) => b[1] - a[1]);
+  el.textContent = hit.length
+    ? fmt(hit.length) + ' تولیدکننده با شماره تماس در ' + byP.length + ' استان (' + fmt(hit.filter((d) => d.mobile).length) + ' با موبایل)' + (rel ? '؛ به‌علاوه ' + fmt(rel) + ' واحد مرتبط.' : '.')
+    : 'چیزی پیدا نشد. کلمه را کوتاه‌تر یا کلی‌تر بنویسید.';
+  document.querySelectorAll('.sr-co').forEach((e) => { e.textContent = S.co.length ? '«مرتبط» یعنی سازنده‌ی محصولاتی که معمولاً کنار این محصول ساخته می‌شوند: ' + S.co.join('، ') + '. این‌ها ممکن است همین محصول را هم بسازند ولی در فهرست رسمی ننوشته باشند.' : ''; });
   const cur = P();
-  [[ALLP, [hit.length]], ...byP].forEach(([pv, [n]]) => {
+  [[ALLP, hit.length], ...byP].forEach(([pv, n]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (cur === pv ? ' on' : '');
     b.textContent = pv + ' (' + fmt(n) + ')'; b.addEventListener('click', () => dash.setParams({ province: pv }));
     box.appendChild(b);
   });
 });
+document.querySelectorAll('.sr-go').forEach((x) => x.addEventListener('click', () => document.getElementById('suppliers').scrollIntoView({ behavior: 'smooth' })));
 // province: parks table
 const provUnits = () => { const a = rows('units_b2b'), b = rows('units_d2c'); if (!a || !b) return null; const p = P(); return a.concat(b).filter((d) => d.province === p); };
 dash.draw('pv-parks', (tb) => {
@@ -369,7 +420,7 @@ document.querySelectorAll('.lx-csv').forEach((b) => b.addEventListener('click', 
   document.querySelectorAll('#suppliers tbody tr').forEach((tr) => {
     if (tr.closest('[hidden]')) return;
     const c = [...tr.children].map((td) => td.firstChild ? td.firstChild.textContent : td.textContent);
-    const tag = tr.querySelector('.st-tag'); c.push(tag ? tag.textContent : '');
+    c.push([...tr.querySelectorAll('.st-tag')].map((t) => t.textContent).join(' / '));
     lines.push(c);
   });
   const csv = '\ufeff' + lines.map((r) => r.map((v) => '"' + String(v || '').trim().replace(/"/g, '""') + '"').join(',')).join('\n');
@@ -567,7 +618,7 @@ const unitBody = (tb, id) => {
   const f = wantFiles(); if (!f.length) return;
   const parts = f.map((k) => rows('units_' + k)); if (parts.some((x) => !x)) return;
   const r = parts.length > 1 ? parts[0].concat(parts[1]) : parts[0];
-  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '', qok = qMatch(q);
+  const s = dash.params().sub, q = (dash.params().q || '').trim(), p = P(), mm = M(), st = dash.params().st || '', S = q ? searchSet(q) : null; if (q && !S) return;
   const th = TH(), ts = themeSubs() || new Set(), td = themeData(), hids = td ? td.health_ids : null;
   const out = [];
   for (const d of r) {
@@ -575,16 +626,19 @@ const unitBody = (tb, id) => {
     if (p !== ALLP && d.province !== p) continue;
     if (!s && mm !== ALLM && d.model !== mm) continue;
     if (!s && th && !(ts.has(d.sub) || (th === HEALTH && hids && hids[d.id]))) continue;
-    if (q && !qok(d)) continue;
+    if (q && !S.map.has(d.id)) continue;
     if (st === 'mob' ? !d.mobile : (st && !ST_OK[st](d.status))) continue;
     out.push(d); if (p === ALLP && !q && out.length >= 300) break;
   }
+  if (S) out.sort((a, b) => S.map.get(a.id) - S.map.get(b.id));
   out.forEach((d) => {
     const tr = document.createElement('tr'); tr.dataset.key = String(d.id);
     [[d.name], [d.products], [d.mobile], [d.landline], [d.park, 'hide-n'], [d.province, 'hide-n'], [d.sub, 'hide-n'], [d.year && d.year !== '0' ? d.year : '', 'num hide-n']]
       .forEach(([v, c]) => { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.appendChild(td); });
     const tag = ST_TAG[d.status];
     if (tag) { const b = document.createElement('span'); b.className = 'st-tag' + (d.status === 'جدید' ? ' st-new' : ''); b.textContent = tag; tr.firstChild.append(' ', b); }
+    const kt = S && KIND_TAG[S.map.get(d.id)];
+    if (kt) { const b = document.createElement('span'); b.className = 'st-tag st-rel'; b.textContent = kt; tr.firstChild.append(' ', b); }
     tb.appendChild(tr);
   });
 };
